@@ -12,7 +12,7 @@ LLM_MODEL = "qwen2.5:7b"
 TOP_K = 3
 
 
-def retrieve_context(question: str, top_k: int = TOP_K) -> list[dict]:
+def retrieve_context(question: str, top_k: int = TOP_K) -> list[str]:
     if not DB_DIR.exists():
         raise FileNotFoundError(
             f"Vector DB not found at '{DB_DIR}'. Run 'python src/ingest.py' first."
@@ -27,38 +27,19 @@ def retrieve_context(question: str, top_k: int = TOP_K) -> list[dict]:
     results = collection.query(
         query_embeddings=query_vector,
         n_results=top_k,
-        include=["documents", "metadatas", "distances"],
+        include=["documents"],
     )
 
-    matches = []
-    documents = results["documents"][0]
-    metadatas = results["metadatas"][0]
-    distances = results["distances"][0]
-
-    for doc, meta, dist in zip(documents, metadatas, distances):
-        matches.append(
-            {
-                "text": doc,
-                "source": meta.get("source", "unknown"),
-                "chunk_index": meta.get("chunk_index", -1),
-                "distance": dist,
-            }
-        )
-    return matches
+    return results["documents"][0]
 
 
-def generate_answer(question: str, matches: list[dict]) -> str:
-    context_blocks = []
-    for item in matches:
-        context_blocks.append(
-           f"[Source: {item['source']} | Chunk {item['chunk_index']}]\n{item['text']}"
-        )
-    context_str = "\n\n---\n\n".join(context_blocks)
+def generate_answer(question: str, chunks: list[str]) -> str:
+    context_str = "\n\n---\n\n".join(chunks)
 
     prompt = f"""You are a concise, accurate ML research assistant.
-Answer the user's question using ONLY the provided notes context below.
-If the context does not contain enough information, say clearly what is missing instead of guessing.
-Cite the source file and chunk index when referencing facts.
+Answer the user's question clearly and directly using ONLY the provided notes context below.
+Do NOT include source tags, chunk numbers, file names, or metadata in your response.
+If the context does not contain enough information, state clearly what is missing instead of guessing.
 
 Context:
 {context_str}
@@ -71,7 +52,7 @@ Question:
         model=LLM_MODEL,
         messages=[{"role": "user", "content": prompt}],
     )
-    return response["message"]["content"]
+    return response["message"]["content"].strip()
 
 
 def main() -> None:
@@ -80,17 +61,9 @@ def main() -> None:
         sys.exit(1)
 
     question = " ".join(sys.argv[1:]).strip()
-    matches = retrieve_context(question)
-
-    print("\n--- Retrieved Chunks ---")
-    for item in matches:
-        print(
-            f"* {item['source']} (chunk {item['chunk_index']}, distance={item['distance']:.4f})"
-        )
-
-    print("\n--- Answer ---")
-    answer = generate_answer(question, matches)
-    print(answer)
+    chunks = retrieve_context(question)
+    answer = generate_answer(question, chunks)
+    print(f"\n{answer}\n")
 
 
 if __name__ == "__main__":
