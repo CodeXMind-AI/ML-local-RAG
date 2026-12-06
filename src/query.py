@@ -36,11 +36,11 @@ def retrieve_context(question: str, top_k: int = TOP_K) -> list[str]:
 def generate_answer(question: str, chunks: list[str]) -> str:
     context_str = "\n\n---\n\n".join(chunks)
 
-    prompt = f"""You are a concise, accurate ML research assistant.
-Answer the user's question clearly and directly using ONLY the provided notes context below.
-Do NOT include source tags, chunk numbers, file names, or metadata in your response.
-If the context does not contain enough information, state clearly what is missing instead of guessing.
-
+    prompt = f"""Generate a clear, accurate answer from the provided context. 
+    Synthesize the explanation in your own words using only facts supported by the context, 
+    without adding outside facts or assumptions. Keep the response direct and well-structured.
+      If the provided context does not contain enough information to answer the question, output only:
+Not covered in the provided notes.
 Context:
 {context_str}
 
