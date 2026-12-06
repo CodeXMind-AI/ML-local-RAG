@@ -51,7 +51,7 @@ def generate_answer(question: str, matches: list[dict]) -> str:
     context_blocks = []
     for item in matches:
         context_blocks.append(
-            f"} | Chunk {item['chunk_index']}]\n{item['text']}"
+           f"[Source: {item['source']} | Chunk {item['chunk_index']}]\n{item['text']}"
         )
     context_str = "\n\n---\n\n".join(context_blocks)
 
