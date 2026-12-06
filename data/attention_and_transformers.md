@@ -1,4 +1,4 @@
-# Attention Is All You Need — Transformer Notes
+# Attention Is All You Need — Transformer Notes 
 
 ## Core Idea
 Transformers replace recurrence (RNNs/LSTMs) with self-attention mechanisms, allowing all tokens in a sequence to interact directly and be processed in parallel during training.
