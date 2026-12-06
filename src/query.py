@@ -8,7 +8,7 @@ import ollama
 DB_DIR = Path("chroma_db")
 COLLECTION_NAME = "ml_notes"
 EMBEDDING_MODEL = "all-MiniLM-L6-v2"
-LLM_MODEL = "qwen2.5:7b"
+LLM_MODEL = "qwen2.5:3b"
 TOP_K = 3
 
 
