@@ -1,70 +1,103 @@
-import sys
 from pathlib import Path
-
+from typing import Any
 import chromadb
-from sentence_transformers import SentenceTransformer
+from chromadb.utils import embedding_functions
 import ollama
 
-DB_DIR = Path("chroma_db")
+BASE_DIR = Path(__file__).resolve().parent.parent
+CHROMA_PATH = BASE_DIR / "chroma_db"
 COLLECTION_NAME = "ml_notes"
 EMBEDDING_MODEL = "all-MiniLM-L6-v2"
 LLM_MODEL = "qwen2.5:3b"
 TOP_K = 7
 
+SYSTEM_PROMPT = """You are a strict local ML & AI research assistant.
+Answer ONLY using the provided context notes.
+If the answer is not explicitly covered in the provided notes, reply with exact phrase:
+"Not covered in the provided notes."
+Do not guess, extrapolate, or use outside knowledge.
+Keep answers clear, structured, and concise."""
 
-def retrieve_context(question: str, top_k: int = TOP_K) -> list[str]:
-    if not DB_DIR.exists():
-        raise FileNotFoundError(
-            f"Vector DB not found at '{DB_DIR}'. Run 'python src/ingest.py' first."
-        )
 
-    client = chromadb.PersistentClient(path=str(DB_DIR))
-    collection = client.get_collection(name=COLLECTION_NAME)
-
-    embedder = SentenceTransformer(EMBEDDING_MODEL, device="cpu")
-    query_vector = embedder.encode([question], normalize_embeddings=True).tolist()
-
-    results = collection.query(
-        query_embeddings=query_vector,
-        n_results=top_k,
-        include=["documents"],
+def get_collection() -> chromadb.Collection:
+    """Initialize ChromaDB client and CPU embedding function."""
+    client = chromadb.PersistentClient(path=str(CHROMA_PATH))
+    ef = embedding_functions.SentenceTransformerEmbeddingFunction(
+        model_name=EMBEDDING_MODEL,
+        device="cpu",
+    )
+    return client.get_or_create_collection(
+        name=COLLECTION_NAME,
+        embedding_function=ef,
     )
 
-    return results["documents"][0]
+
+def format_context(documents: list[str], metadatas: list[dict[str, Any]]) -> str:
+    """Format retrieved chunks cleanly with source metadata."""
+    blocks: list[str] = []
+    for idx, (doc, meta) in enumerate(zip(documents, metadatas), start=1):
+        source = meta.get("source", "unknown_source.md")
+        blocks.append(f"[Chunk {idx} | Source: {source}]\n{doc}")
+    return "\n\n---\n\n".join(blocks)
 
 
-def generate_answer(question: str, chunks: list[str]) -> str:
-    context_str = "\n\n---\n\n".join(chunks)
+def query_notes(question: str, top_k: int = TOP_K) -> dict[str, Any]:
+    """Retrieve top-k chunks and generate a grounded answer via Ollama."""
+    cleaned_question = question.strip()
+    if not cleaned_question:
+        return {
+            "answer": "Please enter a question.",
+            "sources": [],
+        }
 
-    prompt = f"""Generate a clear, accurate answer from the provided context. 
-    Synthesize the explanation in your own words using only facts supported by the context, 
-    without adding outside facts or assumptions. Keep the response direct and well-structured.
-      If the provided context does not contain enough information to answer the question, output only:
-Not covered in the provided notes.
-Context:
-{context_str}
+    collection = get_collection()
+    results = collection.query(
+        query_texts=[cleaned_question],
+        n_results=top_k,
+        include=["documents", "metadatas", "distances"],
+    )
+
+    documents = results.get("documents", [[]])[0]
+    metadatas = results.get("metadatas", [[]])[0]
+    distances = results.get("distances", [[]])[0]
+
+    if not documents:
+        return {
+            "answer": "Not covered in the provided notes.",
+            "sources": [],
+        }
+
+    context_text = format_context(documents, metadatas)
+    user_prompt = f"""Context Notes:
+{context_text}
 
 Question:
-{question}
-"""
+{cleaned_question}"""
 
     response = ollama.chat(
         model=LLM_MODEL,
-        messages=[{"role": "user", "content": prompt}],
+        messages=[
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": user_prompt},
+        ],
+        options={"temperature": 0.1},
     )
-    return response["message"]["content"].strip()
 
+    answer_text = response["message"]["content"].strip()
 
-def main() -> None:
-    if len(sys.argv) < 2:
-        print('Usage: python src/query.py "Your question about your notes"')
-        sys.exit(1)
+    sources = [
+        {
+            "rank": i,
+            "source": meta.get("source", "unknown_source.md"),
+            "distance": round(float(dist), 4) if dist is not None else None,
+            "snippet": doc[:240] + ("..." if len(doc) > 240 else ""),
+        }
+        for i, (doc, meta, dist) in enumerate(
+            zip(documents, metadatas, distances), start=1
+        )
+    ]
 
-    question = " ".join(sys.argv[1:]).strip()
-    chunks = retrieve_context(question)
-    answer = generate_answer(question, chunks)
-    print(f"\n{answer}\n")
-
-
-if __name__ == "__main__":
-    main()   
+    return {
+        "answer": answer_text,
+        "sources": sources,
+    }

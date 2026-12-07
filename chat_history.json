@@ -1,0 +1,17 @@
+[
+  {
+    "id": "20261207215502360761",
+    "title": "What are the main differences betwee...",
+    "messages": [
+      {
+        "role": "user",
+        "content": "What are the main differences between supervised and unsupervised learning, and how do they apply to model training?"
+      },
+      {
+        "role": "assistant",
+        "content": "Error running query: An embedding function already exists in the collection configuration, and a new one is provided. If this is intentional, please embed documents separately. Embedding function conflict: new: sentence_transformer vs persisted: default",
+        "sources": []
+      }
+    ]
+  }
+]
