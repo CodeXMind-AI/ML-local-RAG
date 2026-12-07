@@ -1,5 +1,20 @@
 [
   {
+    "id": "20261207223944412295",
+    "title": "Explain the difference between overf...",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Explain the difference between overfitting and underfitting in machine learning models, and describe how regularization and validation techniques help address both."
+      },
+      {
+        "role": "assistant",
+        "content": "Error running query: An embedding function already exists in the collection configuration, and a new one is provided. If this is intentional, please embed documents separately. Embedding function conflict: new: sentence_transformer vs persisted: default",
+        "sources": []
+      }
+    ]
+  },
+  {
     "id": "20261207222248987282",
     "title": "Explain the difference between overf...",
     "messages": [
