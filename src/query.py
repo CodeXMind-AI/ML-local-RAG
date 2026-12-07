@@ -11,12 +11,9 @@ EMBEDDING_MODEL = "all-MiniLM-L6-v2"
 LLM_MODEL = "qwen2.5:3b"
 TOP_K = 7
 
-SYSTEM_PROMPT = """You are a strict local ML & AI research assistant.
-Answer ONLY using the provided context notes.
-If the answer is not explicitly covered in the provided notes, reply with exact phrase:
-"Not covered in the provided notes."
-Do not guess, extrapolate, or use outside knowledge.
-Keep answers clear, structured, and concise."""
+SYSTEM_PROMPT = SYSTEM_PROMPT = """You are a precise AI research assistant.
+Generate your answer strictly and exclusively from the provided context paragraphs and data—do not use outside knowledge, assumptions, or extrapolation. If the provided context does not contain enough information to answer the question, state clearly that the answer is not found in the provided context.
+When the context does support an answer, explain the full question clearly, accurately, and thoroughly in a single well-structured paragraph."""
 
 
 def get_collection() -> chromadb.Collection:
