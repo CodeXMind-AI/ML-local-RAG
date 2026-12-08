@@ -1,65 +1,97 @@
 from pathlib import Path
 import chromadb
-from sentence_transformers import SentenceTransformer
+from chromadb.utils import embedding_functions
 
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
-DB_DIR = Path(__file__).resolve().parent.parent / "chroma_db"
+BASE_DIR = Path(__file__).resolve().parent.parent
+DATA_DIR = BASE_DIR / "data"
+CHROMA_PATH = BASE_DIR / "chroma_db"
 COLLECTION_NAME = "ml_notes"
+EMBEDDING_MODEL = "all-MiniLM-L6-v2"
+
+CHUNK_SIZE = 800
+CHUNK_OVERLAP = 150
 
 
-def load_markdown_chunks(data_dir: Path, chunk_size: int = 500, overlap: int = 80):
-    chunks = []
-    metadatas = []
-    ids = []
+def chunk_text(text: str, chunk_size: int = CHUNK_SIZE, overlap: int = CHUNK_OVERLAP) -> list[str]:
+    """Split text into overlapping character chunks cleanly."""
+    cleaned = text.strip()
+    if not cleaned:
+        return []
+    if len(cleaned) <= chunk_size:
+        return [cleaned]
 
-    md_files = sorted(data_dir.glob("*.md"))
-    for md_file in md_files:
-        text = md_file.read_text(encoding="utf-8").strip()
-        if not text:
-            continue
-
-        start = 0
-        chunk_idx = 0
-        while start < len(text):
-            end = start + chunk_size
-            chunk_text = text[start:end].strip()
-            if chunk_text:
-                chunks.append(chunk_text)
-                metadatas.append({"source": md_file.name, "chunk": chunk_idx})
-                ids.append(f"{md_file.stem}_chunk_{chunk_idx}")
-                chunk_idx += 1
-            start += max(1, chunk_size - overlap)
-
-    return chunks, metadatas, ids
+    chunks: list[str] = []
+    start = 0
+    step = max(1, chunk_size - overlap)
+    while start < len(cleaned):
+        end = start + chunk_size
+        piece = cleaned[start:end].strip()
+        if piece:
+            chunks.append(piece)
+        if end >= len(cleaned):
+            break
+        start += step
+    return chunks
 
 
-def main():
-    chunks, metadatas, ids = load_markdown_chunks(DATA_DIR)
-    if not chunks:
-        print(f"No non-empty .md files found in {DATA_DIR}")
-        return
-
-    print(f"Loaded {len(chunks)} chunks from {len({m['source'] for m in metadatas})} file(s).")
-
-    # Runs lightweight embedding model on CPU to keep VRAM free for Ollama
-    embedder = SentenceTransformer("all-MiniLM-L6-v2", device="cpu")
-    embeddings = embedder.encode(chunks, show_progress_bar=False).tolist()
-
-    client = chromadb.PersistentClient(path=str(DB_DIR))
-    existing = [c.name for c in client.list_collections()]
-    if COLLECTION_NAME in existing:
-        client.delete_collection(COLLECTION_NAME)
-
-    collection = client.create_collection(name=COLLECTION_NAME)
-    collection.add(
-        documents=chunks,
-        embeddings=embeddings,
-        metadatas=metadatas,
-        ids=ids,
+def get_collection() -> chromadb.Collection:
+    """Initialize ChromaDB client and CPU embedding function matching query.py."""
+    CHROMA_PATH.mkdir(parents=True, exist_ok=True)
+    client = chromadb.PersistentClient(path=str(CHROMA_PATH))
+    ef = embedding_functions.SentenceTransformerEmbeddingFunction(
+        model_name=EMBEDDING_MODEL,
+        device="cpu",
+    )
+    return client.get_or_create_collection(
+        name=COLLECTION_NAME,
+        embedding_function=ef,
     )
 
-    print(f"Indexed {len(chunks)} chunks into '{DB_DIR}' (collection: '{COLLECTION_NAME}').")
+
+def ingest_notes(data_dir: Path = DATA_DIR) -> int:
+    """Read .md notes from data/, chunk them, and store embeddings in ChromaDB."""
+    if not data_dir.exists():
+        raise FileNotFoundError(f"Notes directory not found: {data_dir}")
+
+    md_files = sorted(data_dir.rglob("*.md"))
+    if not md_files:
+        print(f"No .md files found in {data_dir}")
+        return 0
+
+    collection = get_collection()
+
+    ids: list[str] = []
+    documents: list[str] = []
+    metadatas: list[dict[str, str | int]] = []
+
+    for file_path in md_files:
+        content = file_path.read_text(encoding="utf-8", errors="ignore")
+        chunks = chunk_text(content)
+        rel_source = str(file_path.relative_to(BASE_DIR)).replace("\\", "/")
+
+        for idx, chunk in enumerate(chunks):
+            chunk_id = f"{rel_source}::chunk_{idx}"
+            ids.append(chunk_id)
+            documents.append(chunk)
+            metadatas.append(
+                {
+                    "source": rel_source,
+                    "chunk_index": idx,
+                }
+            )
+
+    if not documents:
+        print("No non-empty chunks produced from .md files.")
+        return 0
+
+    collection.upsert(
+        ids=ids,
+        documents=documents,
+        metadatas=metadatas,
+    )
+    print(f"Ingested {len(documents)} chunks from {len(md_files)} files into '{COLLECTION_NAME}'.")
+    return len(documents)
 
 
 if __name__ == "__main__":
-    main()
+    ingest_notes()
