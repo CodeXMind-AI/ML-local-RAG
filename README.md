@@ -26,3 +26,73 @@ ML-local-RAG/
 └── src/
     ├── ingest.py           # Chunks .md notes and builds the local ChromaDB index
     └── query.py            # Retrieves top-k chunks and queries Ollama locally
+```
+
+---
+
+## Step-by-Step Setup & Usage
+
+### Step 1: Prerequisites
+1. Install **Python 3.10+** from [python.org](https://www.python.org/downloads/).
+2. Install **Ollama** from [ollama.com](https://ollama.com/).
+3. Open your terminal and download the local LLM (`qwen2.5:3b`):
+   ```bash
+   ollama pull qwen2.5:3b
+   ```
+   *(Make sure the Ollama service is running in the background before launching the app.)*
+
+---
+
+### Step 2: Clone the Repository
+```bash
+git clone [https://github.com/CodeXMind-AI/ML-local-RAG.git](https://github.com/CodeXMind-AI/ML-local-RAG.git)
+cd ML-local-RAG
+```
+
+---
+
+### Step 3: Create a Virtual Environment & Install Dependencies
+
+**On Windows (PowerShell):**
+```powershell
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+*(If PowerShell blocks script execution, run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned` first.)*
+
+**On Linux / macOS:**
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+```
+
+---
+
+### Step 4: Index Your Notes into ChromaDB
+`chroma_db/` is generated locally and ignored by Git, so you must run the ingestion script once before launching the UI (and whenever you add or edit `.md` files in `data/`):
+
+```bash
+python src/ingest.py
+```
+
+---
+
+### Step 5: Launch the Local Assistant
+Start the Streamlit web interface:
+
+```bash
+python -m streamlit run app.py
+```
+
+Open the local URL shown in your terminal (usually `http://localhost:8501`) and ask any question grounded in your Machine Learning and Deep Learning notes.
+
+---
+
+## Tech Stack
+
+- **LLM Runtime:** Ollama (`qwen2.5:3b`)
+- **Embeddings:** `sentence-transformers` (`all-MiniLM-L6-v2` on CPU)
+- **Vector Database:** ChromaDB (`PersistentClient`)
+- **Frontend:** Streamlit
