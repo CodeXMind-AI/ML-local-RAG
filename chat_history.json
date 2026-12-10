@@ -314,5 +314,57 @@
         "snippet": "tion** $\\mathcal{L}(\\hat{y}, y)$ then measures how wrong that prediction is compared to the true target $y$:\n- **Mean Squared Error (MSE):** Penalizes squared differences between predicted and actual continuous values; sensitive to large er..."
       }
     ]
+  },
+  {
+    "role": "user",
+    "content": "In high-stakes classification (such as fraud or medical screening), why might optimizing precision vs. recall lead to very different threshold and model choices?"
+  },
+  {
+    "role": "assistant",
+    "content": "In high-stakes classification scenarios like fraud detection or medical screening, optimizing between precision and recall can lead to very different threshold and model choices because these metrics address different aspects of model performance. Precision is crucial when false positives (incorrectly identifying a positive case) are particularly costly, as it measures the fraction of predicted positives that are actually correct. Recall, on the other hand, is important when missing a positive case (false negatives) is more critical, as it gauges the proportion of actual positives that are correctly identified. In such high-stakes applications, a model might be designed to prioritize recall to ensure that as many actual positives are not missed, even if it means accepting a higher rate of false positives. Conversely, in scenarios where the cost of false positives is high, the model might be tuned to maximize precision, ensuring that the model's predictions are as correct as possible, even if it means some actual positives are incorrectly flagged as negatives. Therefore, the choice of threshold and model architecture will depend on the specific application's cost structure, with precision and recall serving as key metrics to guide these decisions.",
+    "sources": [
+      {
+        "rank": 1,
+        "source": "data/model_evaluation_and_generalization.md",
+        "distance": 0.4673,
+        "snippet": "er errors more heavily because errors are squared before averaging.\n- **Classification metrics:**\n  - **Accuracy:** Fraction of all predictions that are correct. Can be misleading on imbalanced classes (for example, if 95% of items belong t..."
+      },
+      {
+        "rank": 2,
+        "source": "data/model_evaluation_and_generalization.md",
+        "distance": 0.5446,
+        "snippet": "# Model Evaluation and Generalization\n\n## Why Generalization Matters\nA model's real job is not memorizing the training set—it is performing reliably on **new, unseen data** from the real world. Generalization is the gap between training beh..."
+      },
+      {
+        "rank": 3,
+        "source": "data/neural_networks_and_backprop.md",
+        "distance": 0.6262,
+        "snippet": "s the model is too simple or under-trained to capture the underlying pattern; overfitting means it memorizes training details and noise instead of generalizing to new data. Regularization methods like weight decay, dropout, and early stoppi..."
+      },
+      {
+        "rank": 4,
+        "source": "data/feature_engineering_and_data_prep.md",
+        "distance": 0.6616,
+        "snippet": "# Feature Engineering and Data Preprocessing\n\n## Why Data Preparation Matters\nBefore any model learns a single weight or decision boundary, raw data must be cleaned and represented in a form the algorithm can use effectively. Better feature..."
+      },
+      {
+        "rank": 5,
+        "source": "data/gradient_boosting_and_decision_trees.md",
+        "distance": 0.6668,
+        "snippet": "# Decision Trees and Gradient Boosting\n\n## How Decision Trees Work\nA **decision tree** splits data step by step using simple feature threshold rules (for example, $\\text{feature}_1 > 0.5$) to partition the input space into regions with pure..."
+      },
+      {
+        "rank": 6,
+        "source": "data/dl_optimization_dynamics_and_loss_landscapes.md",
+        "distance": 0.6774,
+        "snippet": "# Deep Learning Optimization Dynamics and Loss Landscapes\n\n## Geometry of Non-Convex Loss Landscapes\nUnlike classical convex models, deep neural networks optimize highly non-convex objectives over millions or billions of parameters:\n- **Sad..."
+      },
+      {
+        "rank": 7,
+        "source": "data/ml_information_theory_and_trees.md",
+        "distance": 0.6797,
+        "snippet": "ld $t$:\n  $$\\text{IG}(S, t) = H(S) - \\left( \\frac{|S_L|}{|S|} H(S_L) + \\frac{|S_R|}{|S|} H(S_R) \\right)$$\n- **Gini Impurity (CART):** $G(S) = 1 - \\sum_k p_k^2$, measuring the probability of misclassifying a randomly chosen label if assigned..."
+      }
+    ]
   }
 ]
